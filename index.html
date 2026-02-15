@@ -3,10 +3,137 @@
   <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stats</title>
+    <title>Replays</title>
+    <style>
+      .replays {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .replay {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 5px;
+        border: 1px solid black;
+        border-radius: 5px;
+      }
+      .replay-players {
+        display: flex;
+        flex-direction: row;
+        gap: 15px;
+      }
+      .replay-info {
+        display: flex;
+        flex-direction: row;
+        gap: 15px;
+      }
+      .player {
+        display: flex;
+        flex-direction: row;
+        gap: 5px;
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div>
+      <input type="file" id="fileInput">
+    </div>
+    <div>
+      <div class="replays" id="replay_list">
+
+      </div>
+    </div>
+    <template id="replay_template">
+      <div class="replay">
+        <div class="date">
+
+        </div>
+        <div class="replay-players">
+          <div class="player">
+            <div class="p1Name"></div>
+            <div class="p1Rank"></div>
+            <div class="p1Faction"></div>
+          </div>
+          <div class="player">
+            <div class="p2Name"></div>
+            <div class="p2Rank"></div>
+            <div class="p2Faction"></div>
+          </div>
+        </div>
+        <div class="replay-info">
+          <div>
+            Карта: <span class="map"></span>
+          </div>
+          <div>
+            Время: <span class="duration"></span>
+          </div>
+          <div>
+            <a class="link">Скачать</a>
+          </div>
+        </div>
+      </div>
+    </template>
+    <script src="papaparse.js"></script>
+    <script>
+      const fileInput = document.getElementById('fileInput');
+      const replayList = document.getElementById('replay_list');
+      const replay_template = document.getElementById('replay_template');
+
+      function addReplay(data) {
+        console.log(data);
+        const [
+          replayLink, map, durationSec, durationText, date,
+          winnerName, winnerRank, winnerFaction, winnerHost,
+          loserName, loserRank, loserFaction, loserHost
+        ] = data;
+        const winner = {name: winnerName, rank: winnerRank, faction: winnerFaction, host: winnerHost};
+        const loser = {name: loserName, rank: loserRank, faction: loserFaction, host: loserHost};
+        const players = Math.random() > 0.5 ? [winner, loser] : [loser, winner];
+        const replay = replay_template.content.cloneNode(true);
+
+        replay.querySelector('.link').href = replayLink;
+        replay.querySelector('.map').textContent = map;
+        replay.querySelector('.duration').textContent = durationText;
+        replay.querySelector('.date').textContent = new Date(date).toLocaleString();
+
+        replay.querySelector('.p1Name').textContent = players[0].name;
+        replay.querySelector('.p1Rank').textContent = `#${players[0].rank}`;
+        replay.querySelector('.p1Faction').textContent = players[0].faction;
+
+        replay.querySelector('.p2Name').textContent = players[1].name;
+        replay.querySelector('.p2Rank').textContent = `#${players[1].rank}`;
+        replay.querySelector('.p2Faction').textContent = players[1].faction;
+
+
+        replayList.appendChild(replay);
+      }
+
+      function onFile(data) {
+        replayList.replaceChildren();
+        for (const row of data) {
+          addReplay(row);
+        }
+      }
+
+      fileInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+
+        if (file) {
+           Papa.parse(file, {
+              header: false,
+              complete: function(results) {
+                 onFile(results.data);
+              },
+              error: function(err) {
+                console.error(err);
+                alert(err);
+
+              }
+          });
+        }
+      });
+    </script>
   </body>
 </html>
 
